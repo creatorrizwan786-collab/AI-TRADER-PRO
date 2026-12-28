@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,50 +7,69 @@
 
 <style>
 *{box-sizing:border-box}
+
 body{
  margin:0;
+ padding:15px;
  background:#08111f;
  color:white;
  font-family:Arial,sans-serif;
- padding:15px;
 }
+
 header{
  text-align:center;
  color:#00e5a0;
- font-size:25px;
- font-weight:bold;
- padding:20px 0;
-}
-.card{
- background:#142238;
- border:1px solid #263b57;
- border-radius:12px;
- padding:18px;
- margin:12px 0;
-}
-h3{margin-top:0;color:#00e5a0}
-select,button{
- padding:12px;
- border-radius:8px;
- border:0;
- font-size:16px;
- margin:5px;
-}
-button{
- background:#00c990;
- color:#001b15;
- font-weight:bold;
-}
-.value{font-size:25px;font-weight:bold}
-.green{color:#00e5a0}
-.red{color:#ff5268}
-.signal{
- font-size:28px;
- text-align:center;
+ font-size:27px;
  font-weight:bold;
  padding:15px;
 }
-small{color:#aabbd0}
+
+.card{
+ background:#14243a;
+ border:1px solid #293e5c;
+ border-radius:18px;
+ padding:22px;
+ margin:18px 0;
+}
+
+h3{color:#00e5a0}
+
+select,button{
+ padding:15px;
+ border-radius:12px;
+ border:none;
+ font-size:17px;
+ margin:5px 0;
+}
+
+button{
+ background:#00c995;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+.price{
+ font-size:34px;
+ font-weight:bold;
+}
+
+.signal{
+ text-align:center;
+ font-size:38px;
+ font-weight:bold;
+ margin:30px 0;
+}
+
+.buy{color:#00e5a0}
+.put{color:#ff526d}
+.wait{color:#ffc857}
+
+.info{
+ font-size:17px;
+ line-height:2;
+}
+
+small{color:#aabbcc}
 </style>
 </head>
 
@@ -60,6 +79,7 @@ small{color:#aabbd0}
 
 <div class="card">
 <h3>Market Selection</h3>
+
 <select id="pair">
 <option value="BTCUSDT">BTC / USDT</option>
 <option value="ETHUSDT">ETH / USDT</option>
@@ -70,122 +90,168 @@ small{color:#aabbd0}
 <option value="5m">5 Minutes</option>
 </select>
 
-<button onclick="loadData()">ANALYZE</button>
+<br>
+
+<button onclick="analyze()">ANALYZE</button>
 </div>
 
 <div class="card">
 <h3>Live Market Price</h3>
-<div class="value" id="price">Loading...</div>
-<small id="status">Connecting to market...</small>
+<div class="price" id="price">Loading...</div>
+<small id="status">Connecting...</small>
 </div>
 
 <div class="card">
 <h3>AI Trading Analysis</h3>
-<p>RSI: <b id="rsi">--</b></p>
-<p>EMA 9: <b id="ema9">--</b></p>
-<p>EMA 21: <b id="ema21">--</b></p>
-<div class="signal" id="signal">WAIT</div>
+
+<div class="info">
+RSI: <b id="rsi">--</b><br>
+EMA 9: <b id="ema9">--</b><br>
+EMA 21: <b id="ema21">--</b>
+</div>
+
+<div class="signal wait" id="signal">
+WAIT
+</div>
+
 <p id="reason">Waiting for market data...</p>
 </div>
 
 <div class="card">
 <h3>Trading Information</h3>
-<p>Market: <span id="market">BTCUSDT</span></p>
-<p>Timeframe: <span id="tf">1m</span></p>
-<p>Last Update: <span id="updated">--</span></p>
-<small>Signals are analytical estimates, not guaranteed predictions.</small>
+<p>Market: <b id="market">BTCUSDT</b></p>
+<p>Timeframe: <b id="tf">1 Minute</b></p>
+<p>Last Update: <b id="updated">--</b></p>
+<p><small>Signals are technical estimates, not guaranteed predictions.</small></p>
 </div>
 
 <script>
+
 let candles=[];
 
-async function loadData(){
- const pair=document.getElementById("pair").value;
- const tf=document.getElementById("timeframe").value;
+async function analyze(){
 
- document.getElementById("status").innerText="Fetching live data...";
+const pair=document.getElementById("pair").value;
+const tf=document.getElementById("timeframe").value;
 
- try{
-  const url=`https://api.binance.com/api/v3/klines?symbol=${pair}&interval=${tf}&limit=100`;
+document.getElementById("market").innerText=pair;
+document.getElementById("tf").innerText=
+tf==="1m"?"1 Minute":"5 Minutes";
 
-  const response=await fetch(url);
-  if(!response.ok) throw new Error("API error");
+try{
 
-  const data=await response.json();
+const response=await fetch(
+"https://api.binance.com/api/v3/klines?symbol="+
+pair+"&interval="+tf+"&limit=100"
+);
 
-  candles=data.map(x=>Number(x[4]));
+if(!response.ok) throw new Error("API error");
 
-  const price=candles[candles.length-1];
+const data=await response.json();
 
-  const e9=EMA(candles,9);
-  const e21=EMA(candles,21);
-  const r=RSI(candles,14);
+candles=data.map(x=>({
+close:Number(x[4]),
+time:Number(x[0])
+}));
 
-  document.getElementById("price").innerText=
-   "$"+price.toLocaleString();
+const closes=candles.map(x=>x.close);
 
-  document.getElementById("rsi").innerText=r.toFixed(2);
-  document.getElementById("ema9").innerText=e9.toFixed(2);
-  document.getElementById("ema21").innerText=e21.toFixed(2);
+const price=closes[closes.length-1];
 
-  document.getElementById("market").innerText=pair;
-  document.getElementById("tf").innerText=tf;
+const e9=EMA(closes,9);
+const e21=EMA(closes,21);
+const r=RSI(closes,14);
 
-  let signal="WAIT";
-  let reason="No clear trading direction.";
+document.getElementById("price").innerText=
+"$"+price.toLocaleString("en-US");
 
-  if(e9>e21 && r>50 && r<70){
-   signal="CALL";
-   reason="EMA bullish trend and RSI confirmation.";
-  }
-  else if(e9<e21 && r<50 && r>30){
-   signal="PUT";
-   reason="EMA bearish trend and RSI confirmation.";
-  }
+document.getElementById("rsi").innerText=r.toFixed(2);
+document.getElementById("ema9").innerText=e9.toFixed(2);
+document.getElementById("ema21").innerText=e21.toFixed(2);
 
-  const box=document.getElementById("signal");
-  box.innerText=signal;
-  box.className="signal "+(signal==="CALL"?"green":signal==="PUT"?"red":"");
+const signal=document.getElementById("signal");
+const reason=document.getElementById("reason");
 
-  document.getElementById("reason").innerText=reason;
-  document.getElementById("updated").innerText=
-   new Date().toLocaleTimeString();
+signal.className="signal wait";
 
-  document.getElementById("status").innerText="Live data connected";
+if(e9>e21 && r>50 && r<70){
 
- }catch(error){
-  document.getElementById("status").innerText=
-   "Connection error: "+error.message;
- }
+signal.innerText="CALL / BUY";
+signal.className="signal buy";
+reason.innerText="Bullish EMA trend with RSI confirmation.";
+
+}
+else if(e9<e21 && r<50 && r>30){
+
+signal.innerText="PUT / SELL";
+signal.className="signal put";
+reason.innerText="Bearish EMA trend with RSI confirmation.";
+
+}
+else{
+
+signal.innerText="WAIT";
+signal.className="signal wait";
+reason.innerText="No clear trading confirmation. Wait for next setup.";
+
 }
 
-function EMA(values,period){
- const k=2/(period+1);
- let result=values[0];
+document.getElementById("updated").innerText=
+new Date().toLocaleTimeString();
 
- for(let i=1;i<values.length;i++){
-  result=values[i]*k+result*(1-k);
- }
- return result;
+document.getElementById("status").innerText=
+"Live Binance data connected";
+
+}catch(error){
+
+document.getElementById("status").innerText=
+"Connection error. Retry shortly.";
+
+document.getElementById("signal").innerText="WAIT";
+
 }
 
-function RSI(values,period){
- let gains=0,losses=0;
-
- for(let i=values.length-period;i<values.length;i++){
-  let change=values[i]-values[i-1];
-  if(change>0) gains+=change;
-  else losses-=change;
- }
-
- if(losses===0)return 100;
-
- let rs=(gains/period)/(losses/period);
- return 100-(100/(1+rs));
 }
 
-loadData();
-setInterval(loadData,15000);
+function EMA(data,period){
+
+let k=2/(period+1);
+let ema=data.slice(0,period).reduce((a,b)=>a+b,0)/period;
+
+for(let i=period;i<data.length;i++){
+ema=data[i]*k+ema*(1-k);
+}
+
+return ema;
+}
+
+function RSI(data,period){
+
+let gains=0,losses=0;
+
+for(let i=data.length-period;i<data.length;i++){
+
+let change=data[i]-data[i-1];
+
+if(change>0) gains+=change;
+else losses-=change;
+
+}
+
+let avgGain=gains/period;
+let avgLoss=losses/period;
+
+if(avgLoss===0)return 100;
+
+let rs=avgGain/avgLoss;
+
+return 100-(100/(1+rs));
+}
+
+analyze();
+
+setInterval(analyze,10000);
+
 </script>
 
 </body>
