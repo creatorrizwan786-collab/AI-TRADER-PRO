@@ -1,435 +1,265 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI TRADER PRO</title>
-
 <style>
 *{box-sizing:border-box}
-
-body{
- margin:0;
- padding:15px;
- background:#08111f;
- color:white;
- font-family:Arial,sans-serif;
-}
-
-header{
- text-align:center;
- color:#00e5a0;
- font-size:27px;
- font-weight:bold;
- padding:15px;
-}
-
-.card{
- background:#15263e;
- border:1px solid #30445f;
- border-radius:25px;
- padding:25px;
- margin:18px 0;
-}
-
-h2{
- color:#00e5a0;
- font-size:23px;
-}
-
-select,button{
- width:100%;
- padding:17px;
- margin:9px 0;
- border-radius:14px;
- border:0;
- font-size:18px;
-}
-
+body{margin:0;padding:15px;background:#08111f;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;color:#00e5a0;font-size:27px;font-weight:bold;padding:15px}
+.card{background:#15263e;border:1px solid #30445f;border-radius:22px;padding:22px;margin:18px 0}
+h2{color:#00e5a0;font-size:22px;margin:0 0 18px}
+label{display:block;margin:12px 0 6px}
+select,button{width:100%;padding:15px;margin:8px 0;border-radius:13px;border:0;font-size:17px}
 select{background:#fff;color:#111}
-
-button{
- background:#00c995;
- color:#001b16;
- font-weight:bold;
-}
-
-.price{
- font-size:38px;
- font-weight:bold;
- margin:20px 0 5px;
-}
-
-.green{color:#00e5a0}
-.red{color:#ff4b62}
-.yellow{color:#ffc247}
-
-.signal{
- font-size:36px;
- font-weight:bold;
- text-align:center;
- padding:20px;
-}
-
-.row{
- display:flex;
- justify-content:space-between;
- padding:13px 0;
- border-bottom:1px solid #30445f;
- gap:10px;
-}
-
-.small{
- color:#aab8ca;
- font-size:14px;
-}
-
-#status{color:#00e5a0}
+button{background:#00c995;color:#001b16;font-weight:bold;cursor:pointer}
+button.secondary{background:#30445f;color:#fff}
+.price{font-size:36px;font-weight:bold;margin:18px 0 5px;overflow-wrap:anywhere}
+.green{color:#00e5a0}.red{color:#ff6578}.yellow{color:#ffc247}
+.signal{font-size:34px;font-weight:bold;text-align:center;padding:15px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #30445f}
+.row span{color:#dce5f1}.row b{text-align:right;overflow-wrap:anywhere}
+.small{color:#aab8ca;font-size:14px;line-height:1.45}
+#status{color:#00e5a0;line-height:1.4}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #30445f}
+th{color:#00e5a0}
+.badge{font-weight:bold}
 </style>
 </head>
-
 <body>
-
 <header>⚡ AI TRADER PRO</header>
 
 <div class="card">
 <h2>Market Selection</h2>
-
-<label>Market Type</label>
-<select id="market">
-<option value="normal">Normal Market</option>
-<option value="otc">Quotex OTC</option>
-</select>
-
-<label>Trading Pair</label>
+<label for="market">Market Type</label>
+<select id="market"><option value="normal">Normal Market (Binance)</option><option value="otc">Quotex OTC</option></select>
+<label for="pair">Trading Pair</label>
 <select id="pair">
-<option value="BTCUSDT">BTC / USDT</option>
-<option value="ETHUSDT">ETH / USDT</option>
-<option value="BNBUSDT">BNB / USDT</option>
-<option value="SOLUSDT">SOL / USDT</option>
-<option value="XRPUSDT">XRP / USDT</option>
-<option value="DOGEUSDT">DOGE / USDT</option>
+<option value="BTCUSDT">BTC / USDT</option><option value="ETHUSDT">ETH / USDT</option>
+<option value="BNBUSDT">BNB / USDT</option><option value="SOLUSDT">SOL / USDT</option>
+<option value="XRPUSDT">XRP / USDT</option><option value="DOGEUSDT">DOGE / USDT</option>
 </select>
-
-<label>Time Frame</label>
-<select id="interval">
-<option value="1m">1 Minute</option>
-<option value="5m">5 Minutes</option>
-<option value="15m">15 Minutes</option>
-</select>
-
-<button onclick="analyze()">ANALYZE NOW</button>
-
-<p id="status">Waiting for market data...</p>
+<label for="interval">Time Frame</label>
+<select id="interval"><option value="1m">1 Minute</option><option value="5m">5 Minutes</option><option value="15m">15 Minutes</option></select>
+<button id="analyzeBtn">ANALYZE NOW</button>
+<p id="status">Connecting to public market data…</p>
 </div>
 
 <div class="card">
 <h2>Live Market Price</h2>
-<div class="price" id="price">Loading...</div>
+<div class="price" id="price">Loading…</div>
 <p class="small" id="priceInfo">Waiting for live data</p>
 </div>
 
 <div class="card">
 <h2>AI Trading Analysis</h2>
-
 <div class="signal yellow" id="signal">WAIT</div>
-
-<div class="row">
-<span>RSI</span><b id="rsi">--</b>
+<div class="row"><span>RSI (14)</span><b id="rsi">--</b></div>
+<div class="row"><span>EMA 9</span><b id="ema9">--</b></div>
+<div class="row"><span>EMA 21</span><b id="ema21">--</b></div>
+<div class="row"><span>ATR (14)</span><b id="atr">--</b></div>
+<div class="row"><span>Candle Trend</span><b id="trend">--</b></div>
+<div class="row"><span>Setup Score</span><b id="score">--</b></div>
+<div class="row"><span>Entry Price</span><b id="entry">--</b></div>
+<div class="row"><span>Stop Loss</span><b id="stop">--</b></div>
+<div class="row"><span>Take Profit</span><b id="target">--</b></div>
+<div class="row"><span>Signal expiry estimate</span><b id="expiry">--</b></div>
+<div class="row"><span>Last Update</span><b id="updated">--</b></div>
+<p class="small" id="reason">Market analysis will appear here.</p>
 </div>
 
-<div class="row">
-<span>EMA 9</span><b id="ema9">--</b>
-</div>
-
-<div class="row">
-<span>EMA 21</span><b id="ema21">--</b>
-</div>
-
-<div class="row">
-<span>Candle Trend</span><b id="trend">--</b>
-</div>
-
-<div class="row">
-<span>Setup Score</span><b id="score">--</b>
-</div>
-
-<div class="row">
-<span>Entry Price</span><b id="entry">--</b>
-</div>
-
-<div class="row">
-<span>Expiry</span><b id="expiry">--</b>
-</div>
-
-<div class="row">
-<span>Last Update</span><b id="updated">--</b>
-</div>
-
-<p class="small" id="reason">
-Market analysis will appear here.
-</p>
+<div class="card">
+<h2>Virtual Signal History</h2>
+<div class="row"><span>Closed signals</span><b id="closedCount">0</b></div>
+<div class="row"><span>Wins / Losses</span><b id="winLoss">0 / 0</b></div>
+<div class="row"><span>Observed win rate</span><b id="accuracy">Not enough data</b></div>
+<p class="small">History is stored only in this browser. These are simulated signals, not real orders. Win rate is calculated only from signals that later hit their displayed target or stop loss; it is not a prediction of future performance.</p>
+<div class="table-wrap"><table><thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>Entry</th><th>SL</th><th>TP</th><th>Result</th></tr></thead><tbody id="historyBody"><tr><td colspan="7">No signals recorded yet.</td></tr></tbody></table></div>
+<button class="secondary" id="clearHistory">CLEAR LOCAL HISTORY</button>
 </div>
 
 <div class="card">
 <h2>Auto Trading Scanner</h2>
-
-<p>Automatic Analysis:
-<b class="green" id="auto">ON</b>
-</p>
-
-<p class="small">
-The scanner checks market data every 60 seconds.
-It does not place trades automatically.
-</p>
-
-<button onclick="toggleAuto()" id="autoBtn">
-STOP AUTO SCANNER
-</button>
+<p>Automatic Analysis: <b class="green" id="auto">ON</b></p>
+<p class="small">The scanner checks market data every 60 seconds. It does not place trades automatically.</p>
+<button id="autoBtn">STOP AUTO SCANNER</button>
 </div>
 
 <div class="card">
 <h2>Important Notice</h2>
-<p class="small">
-Signals are technical indicators, not guaranteed predictions.
-Normal market data is obtained from Binance.
-Quotex OTC prices require a verified OTC data feed.
-No real Quotex orders are placed by this website.
-Always verify prices and expiry on your trading platform.
-</p>
+<p class="small">Signals are based on technical indicators and are not guaranteed predictions. Stop loss and take profit are illustrative levels calculated from recent volatility (ATR). This website does not place orders. Binance public market data may be unavailable on some networks or regions. Quotex OTC prices require a separately verified OTC feed; Binance prices must not be treated as OTC prices. Always verify data and risk independently before making a trading decision.</p>
 </div>
 
 <script>
-
-let autoRunning=true;
-let timer=null;
-
 const $ = id => document.getElementById(id);
+let autoRunning = true, timer = null, lastSignalCandle = null;
+const HISTORY_KEY = "aitraderpro_virtual_history_v2";
+const API_HOSTS = [
+  "https://api.binance.com",
+  "https://api1.binance.com",
+  "https://data-api.binance.vision"
+];
 
-function average(arr){
- return arr.reduce((a,b)=>a+b,0)/arr.length;
+function fmt(n){
+  if(!Number.isFinite(n)) return "--";
+  return Number(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:6});
 }
-
-function ema(values,period){
- let k=2/(period+1);
- let result=values[0];
-
- for(let i=1;i<values.length;i++){
- result=values[i]*k+result*(1-k);
- }
-
- return result;
+function average(a){return a.reduce((x,y)=>x+y,0)/a.length}
+function ema(values, period){
+  const k=2/(period+1); let v=values[0];
+  for(let i=1;i<values.length;i++) v=values[i]*k+v*(1-k);
+  return v;
 }
-
-function calculateRSI(values,period=14){
- let gains=0,losses=0;
-
- for(let i=values.length-period-1;i<values.length-1;i++){
- let change=values[i+1]-values[i];
-
- if(change>0) gains+=change;
- else losses-=change;
- }
-
- let avgGain=gains/period;
- let avgLoss=losses/period;
-
- if(avgLoss===0) return 100;
-
- let rs=avgGain/avgLoss;
-
- return 100-(100/(1+rs));
+function rsi(values, period=14){
+  let gain=0, loss=0;
+  for(let i=values.length-period;i<values.length;i++){
+    const d=values[i]-values[i-1];
+    if(d>0) gain+=d; else loss-=d;
+  }
+  if(loss===0) return gain===0?50:100;
+  const rs=(gain/period)/(loss/period);
+  return 100-(100/(1+rs));
 }
-
-function formatPrice(value){
- return Number(value).toLocaleString(
- "en-US",
- {minimumFractionDigits:2,maximumFractionDigits:6}
- );
+function atr(candles, period=14){
+  const trs=[];
+  for(let i=1;i<candles.length;i++){
+    const high=Number(candles[i][2]), low=Number(candles[i][3]), prev=Number(candles[i-1][4]);
+    trs.push(Math.max(high-low,Math.abs(high-prev),Math.abs(low-prev)));
+  }
+  return average(trs.slice(-period));
 }
-
+async function fetchCandles(symbol, interval){
+  let lastError;
+  for(const host of API_HOSTS){
+    try{
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),9000);
+      const url=host+"/api/v3/klines?symbol="+encodeURIComponent(symbol)+"&interval="+encodeURIComponent(interval)+"&limit=120";
+      const response=await fetch(url,{signal:controller.signal,cache:"no-store"});
+      clearTimeout(timeout);
+      if(!response.ok) throw new Error("HTTP "+response.status);
+      const data=await response.json();
+      if(!Array.isArray(data)||data.length<30) throw new Error("Incomplete candle data");
+      return data;
+    }catch(e){lastError=e;}
+  }
+  throw new Error(lastError ? lastError.message : "All market-data endpoints failed");
+}
+function getHistory(){
+  try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");}catch(e){return [];}
+}
+function saveHistory(items){localStorage.setItem(HISTORY_KEY,JSON.stringify(items.slice(0,100)));}
+function renderHistory(){
+  const h=getHistory(), closed=h.filter(x=>x.result==="WIN"||x.result==="LOSS");
+  const wins=closed.filter(x=>x.result==="WIN").length, losses=closed.length-wins;
+  $("closedCount").textContent=closed.length;
+  $("winLoss").textContent=wins+" / "+losses;
+  $("accuracy").textContent=closed.length?(100*wins/closed.length).toFixed(1)+"%":"Not enough data";
+  $("historyBody").innerHTML=h.length?h.slice(0,15).map(x=>
+    `<tr><td>${new Date(x.time).toLocaleTimeString()}</td><td>${x.pair}</td><td class="${x.side==="BUY"?"green":"red"}">${x.side}</td><td>${fmt(x.entry)}</td><td>${fmt(x.stop)}</td><td>${fmt(x.target)}</td><td class="badge ${x.result==="WIN"?"green":x.result==="LOSS"?"red":"yellow"}">${x.result}</td></tr>`
+  ).join(""):'<tr><td colspan="7">No signals recorded yet.</td></tr>';
+}
+function updateOpenSignals(candle, pair){
+  const h=getHistory(); let changed=false;
+  const high=Number(candle[2]), low=Number(candle[3]), candleTime=Number(candle[0]);
+  for(const item of h){
+    if(item.pair!==pair||item.result!=="OPEN"||candleTime<=item.candleTime) continue;
+    const hitStop=item.side==="BUY"?low<=item.stop:high>=item.stop;
+    const hitTarget=item.side==="BUY"?high>=item.target:low<=item.target;
+    if(hitStop&&hitTarget){item.result="LOSS";item.note="Both levels touched in same candle; counted conservatively as loss.";}
+    else if(hitStop)item.result="LOSS";
+    else if(hitTarget)item.result="WIN";
+    if(item.result!=="OPEN"){item.closedAt=Date.now();changed=true;}
+  }
+  if(changed){saveHistory(h);renderHistory();}
+}
+function recordSignal(side, pair, entry, stop, target, candleTime){
+  if(side==="WAIT"||lastSignalCandle===candleTime) return;
+  const h=getHistory();
+  if(h.some(x=>x.candleTime===candleTime&&x.pair===pair&&x.side===side)) return;
+  h.unshift({time:Date.now(),candleTime,pair,side,entry,stop,target,result:"OPEN"});
+  saveHistory(h); lastSignalCandle=candleTime; renderHistory();
+}
 async function analyze(){
+  const market=$("market").value, symbol=$("pair").value, interval=$("interval").value;
+  if(market==="otc"){
+    $("status").textContent="OTC live feed is not connected.";
+    $("price").textContent="--"; $("priceInfo").textContent="Verified OTC data required";
+    $("signal").textContent="NO DATA"; $("signal").className="signal yellow";
+    $("reason").textContent="No verified Quotex OTC feed is connected. Binance data is not a substitute for OTC prices.";
+    return;
+  }
+  $("status").textContent="Fetching live market candles…";
+  $("signal").textContent="ANALYZING"; $("signal").className="signal yellow";
+  try{
+    const raw=await fetchCandles(symbol,interval);
+    const candles=raw.slice(0,-1); // use completed candles only
+    const closes=candles.map(c=>Number(c[4]));
+    const last=candles[candles.length-1], price=Number(last[4]);
+    const e9=ema(closes.slice(-60),9), e21=ema(closes.slice(-80),21);
+    const rv=rsi(closes), av=atr(candles);
+    const bullish=Number(last[4])>Number(last[1]), bearish=Number(last[4])<Number(last[1]);
+    const trend=bullish?"BULLISH":bearish?"BEARISH":"SIDEWAYS";
+    let buy=0,sell=0;
+    if(e9>e21) buy+=2; if(e9<e21) sell+=2;
+    if(rv>50&&rv<70) buy+=2; if(rv<50&&rv>30) sell+=2;
+    if(bullish) buy++; if(bearish) sell++;
+    if(price>Number(candles[candles.length-2][4])) buy++;
+    if(price<Number(candles[candles.length-2][4])) sell++;
+    let side="WAIT", score=Math.max(buy,sell);
+    if(buy>=5&&buy>sell) side="BUY";
+    if(sell>=5&&sell>buy) side="SELL";
+    const riskDistance=av*1.5;
+    const stop=side==="BUY"?price-riskDistance:side==="SELL"?price+riskDistance:NaN;
+    const target=side==="BUY"?price+av*2:side==="SELL"?price-av*2:NaN;
+    updateOpenSignals(last,symbol);
+    recordSignal(side,symbol,price,stop,target,Number(last[0]));
 
- const market=$("market").value;
- const symbol=$("pair").value;
- const interval=$("interval").value;
-
- if(market==="otc"){
- $("status").innerText="OTC live feed is not connected.";
- $("signal").innerText="NO DATA";
- $("signal").className="signal yellow";
- $("price").innerText="--";
- $("priceInfo").innerText="Verified OTC data required";
- $("reason").innerText=
- "OTC prices are not Binance prices. Connect a verified Quotex OTC feed before generating signals.";
- $("rsi").innerText="--";
- $("ema9").innerText="--";
- $("ema21").innerText="--";
- $("trend").innerText="--";
- $("score").innerText="--";
- $("entry").innerText="--";
- $("expiry").innerText="--";
- return;
- }
-
- $("status").innerText="Fetching live Binance candles...";
- $("signal").innerText="ANALYZING";
- $("signal").className="signal yellow";
-
- try{
-
- const url=
- "https://api.binance.com/api/v3/klines?symbol="+
- symbol+"&interval="+interval+"&limit=100";
-
- const response=await fetch(url);
-
- if(!response.ok){
- throw new Error("Market data unavailable");
- }
-
- const data=await response.json();
-
- const candles=data.slice(0,-1);
-
- const closes=candles.map(c=>Number(c[4]));
-
- const last=candles[candles.length-1];
-
- const price=closes[closes.length-1];
-
- const rsi=calculateRSI(closes);
-
- const e9=ema(closes.slice(-40),9);
- const e21=ema(closes.slice(-60),21);
-
- const previous=closes[closes.length-2];
-
- const bullish=Number(last[4])>Number(last[1]);
- const bearish=Number(last[4])<Number(last[1]);
-
- let trend="SIDEWAYS";
-
- if(bullish) trend="BULLISH";
- if(bearish) trend="BEARISH";
-
- let buyScore=0;
- let sellScore=0;
-
- if(e9>e21) buyScore+=2;
- if(e9<e21) sellScore+=2;
-
- if(rsi>50 && rsi<70) buyScore+=2;
- if(rsi<50 && rsi>30) sellScore+=2;
-
- if(bullish) buyScore+=1;
- if(bearish) sellScore+=1;
-
- if(price>previous) buyScore+=1;
- if(price<previous) sellScore+=1;
-
- let signal="WAIT";
- let score=Math.max(buyScore,sellScore);
-
- if(buyScore>=5 && buyScore>sellScore){
- signal="BUY";
- }
-
- if(sellScore>=5 && sellScore>buyScore){
- signal="SELL";
- }
-
- $("price").innerText="$"+formatPrice(price);
- $("priceInfo").innerText="Live Binance market data";
- $("rsi").innerText=rsi.toFixed(2);
- $("ema9").innerText=formatPrice(e9);
- $("ema21").innerText=formatPrice(e21);
- $("trend").innerText=trend;
- $("score").innerText=score+"/6";
- $("entry").innerText=formatPrice(price);
-
- let minutes=parseInt(interval);
- let expiryTime=new Date(Date.now()+minutes*60000);
-
- $("expiry").innerText=
- expiryTime.toLocaleTimeString();
-
- $("updated").innerText=
- new Date().toLocaleTimeString();
-
- $("signal").innerText=signal;
-
- $("signal").className=
- "signal "+
- (signal==="BUY"?"green":
- signal==="SELL"?"red":"yellow");
-
- if(signal==="BUY"){
- $("reason").innerText=
- "Bullish technical conditions detected. Confirm the setup before trading.";
- }
-
- else if(signal==="SELL"){
- $("reason").innerText=
- "Bearish technical conditions detected. Confirm the setup before trading.";
- }
-
- else{
- $("reason").innerText=
- "No strong directional setup. Waiting for better conditions.";
- }
-
- $("status").innerText=
- "Analysis completed successfully.";
-
- }catch(error){
-
- $("status").innerText=
- "Data error: "+error.message;
-
- $("signal").innerText="NO DATA";
- $("signal").className="signal yellow";
-
- $("reason").innerText=
- "Check internet connection or Binance API availability.";
-
- }
-
+    $("price").textContent="$"+fmt(price);
+    $("priceInfo").textContent="Live Binance market data · "+symbol+" · "+interval;
+    $("rsi").textContent=rv.toFixed(2); $("ema9").textContent=fmt(e9); $("ema21").textContent=fmt(e21);
+    $("atr").textContent=fmt(av); $("trend").textContent=trend; $("score").textContent=score+"/6";
+    $("entry").textContent=fmt(price); $("stop").textContent=Number.isFinite(stop)?fmt(stop):"--";
+    $("target").textContent=Number.isFinite(target)?fmt(target):"--";
+    const mins=parseInt(interval,10);
+    $("expiry").textContent=new Date(Date.now()+mins*60000).toLocaleTimeString();
+    $("updated").textContent=new Date().toLocaleTimeString();
+    $("signal").textContent=side;
+    $("signal").className="signal "+(side==="BUY"?"green":side==="SELL"?"red":"yellow");
+    $("reason").textContent=side==="WAIT"?"No strong directional setup. Waiting for better conditions.":side+" conditions detected. Levels are volatility-based estimates; confirm independently.";
+    $("status").textContent="Market data updated successfully.";
+  }catch(err){
+    $("status").textContent="Market data unavailable: "+err.message+". Trying again on next scan.";
+    $("signal").textContent="NO DATA"; $("signal").className="signal yellow";
+    $("reason").textContent="The app could not retrieve candles from the available public Binance endpoints. Check your connection, browser access, or regional API availability.";
+    $("priceInfo").textContent="Feed temporarily unavailable";
+  }
 }
-
-function toggleAuto(){
-
- autoRunning=!autoRunning;
-
- if(autoRunning){
-
- $("auto").innerText="ON";
- $("autoBtn").innerText="STOP AUTO SCANNER";
-
- analyze();
-
- timer=setInterval(analyze,60000);
-
- }else{
-
- $("auto").innerText="OFF";
- $("autoBtn").innerText="START AUTO SCANNER";
-
- clearInterval(timer);
-
- }
-
+function startScanner(){
+  if(timer) clearInterval(timer);
+  autoRunning=true; $("auto").textContent="ON"; $("auto").className="green";
+  $("autoBtn").textContent="STOP AUTO SCANNER";
+  analyze(); timer=setInterval(analyze,60000);
 }
-
-$("market").addEventListener("change",analyze);
+function stopScanner(){
+  autoRunning=false; if(timer)clearInterval(timer); timer=null;
+  $("auto").textContent="OFF"; $("auto").className="red";
+  $("autoBtn").textContent="START AUTO SCANNER";
+}
+$("analyzeBtn").addEventListener("click",analyze);
+$("autoBtn").addEventListener("click",()=>autoRunning?stopScanner():startScanner());
 $("pair").addEventListener("change",analyze);
 $("interval").addEventListener("change",analyze);
-
-analyze();
-
-timer=setInterval(analyze,60000);
-
+$("market").addEventListener("change",analyze);
+$("clearHistory").addEventListener("click",()=>{
+  if(confirm("Delete all virtual signal history stored in this browser?")){
+    localStorage.removeItem(HISTORY_KEY);renderHistory();
+  }
+});
+renderHistory(); startScanner();
 </script>
-
 </body>
 </html>
