@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI TRADER PRO</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#08111f;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:15px;
+}
+header{
+ text-align:center;
+ color:#00e5a0;
+ font-size:25px;
+ font-weight:bold;
+ padding:20px 0;
+}
+.card{
+ background:#142238;
+ border:1px solid #263b57;
+ border-radius:12px;
+ padding:18px;
+ margin:12px 0;
+}
+h3{margin-top:0;color:#00e5a0}
+select,button{
+ padding:12px;
+ border-radius:8px;
+ border:0;
+ font-size:16px;
+ margin:5px;
+}
+button{
+ background:#00c990;
+ color:#001b15;
+ font-weight:bold;
+}
+.value{font-size:25px;font-weight:bold}
+.green{color:#00e5a0}
+.red{color:#ff5268}
+.signal{
+ font-size:28px;
+ text-align:center;
+ font-weight:bold;
+ padding:15px;
+}
+small{color:#aabbd0}
+</style>
+</head>
+
+<body>
+
+<header>⚡ AI TRADER PRO</header>
+
+<div class="card">
+<h3>Market Selection</h3>
+<select id="pair">
+<option value="BTCUSDT">BTC / USDT</option>
+<option value="ETHUSDT">ETH / USDT</option>
+</select>
+
+<select id="timeframe">
+<option value="1m">1 Minute</option>
+<option value="5m">5 Minutes</option>
+</select>
+
+<button onclick="loadData()">ANALYZE</button>
+</div>
+
+<div class="card">
+<h3>Live Market Price</h3>
+<div class="value" id="price">Loading...</div>
+<small id="status">Connecting to market...</small>
+</div>
+
+<div class="card">
+<h3>AI Trading Analysis</h3>
+<p>RSI: <b id="rsi">--</b></p>
+<p>EMA 9: <b id="ema9">--</b></p>
+<p>EMA 21: <b id="ema21">--</b></p>
+<div class="signal" id="signal">WAIT</div>
+<p id="reason">Waiting for market data...</p>
+</div>
+
+<div class="card">
+<h3>Trading Information</h3>
+<p>Market: <span id="market">BTCUSDT</span></p>
+<p>Timeframe: <span id="tf">1m</span></p>
+<p>Last Update: <span id="updated">--</span></p>
+<small>Signals are analytical estimates, not guaranteed predictions.</small>
+</div>
+
+<script>
+let candles=[];
+
+async function loadData(){
+ const pair=document.getElementById("pair").value;
+ const tf=document.getElementById("timeframe").value;
+
+ document.getElementById("status").innerText="Fetching live data...";
+
+ try{
+  const url=`https://api.binance.com/api/v3/klines?symbol=${pair}&interval=${tf}&limit=100`;
+
+  const response=await fetch(url);
+  if(!response.ok) throw new Error("API error");
+
+  const data=await response.json();
+
+  candles=data.map(x=>Number(x[4]));
+
+  const price=candles[candles.length-1];
+
+  const e9=EMA(candles,9);
+  const e21=EMA(candles,21);
+  const r=RSI(candles,14);
+
+  document.getElementById("price").innerText=
+   "$"+price.toLocaleString();
+
+  document.getElementById("rsi").innerText=r.toFixed(2);
+  document.getElementById("ema9").innerText=e9.toFixed(2);
+  document.getElementById("ema21").innerText=e21.toFixed(2);
+
+  document.getElementById("market").innerText=pair;
+  document.getElementById("tf").innerText=tf;
+
+  let signal="WAIT";
+  let reason="No clear trading direction.";
+
+  if(e9>e21 && r>50 && r<70){
+   signal="CALL";
+   reason="EMA bullish trend and RSI confirmation.";
+  }
+  else if(e9<e21 && r<50 && r>30){
+   signal="PUT";
+   reason="EMA bearish trend and RSI confirmation.";
+  }
+
+  const box=document.getElementById("signal");
+  box.innerText=signal;
+  box.className="signal "+(signal==="CALL"?"green":signal==="PUT"?"red":"");
+
+  document.getElementById("reason").innerText=reason;
+  document.getElementById("updated").innerText=
+   new Date().toLocaleTimeString();
+
+  document.getElementById("status").innerText="Live data connected";
+
+ }catch(error){
+  document.getElementById("status").innerText=
+   "Connection error: "+error.message;
+ }
+}
+
+function EMA(values,period){
+ const k=2/(period+1);
+ let result=values[0];
+
+ for(let i=1;i<values.length;i++){
+  result=values[i]*k+result*(1-k);
+ }
+ return result;
+}
+
+function RSI(values,period){
+ let gains=0,losses=0;
+
+ for(let i=values.length-period;i<values.length;i++){
+  let change=values[i]-values[i-1];
+  if(change>0) gains+=change;
+  else losses-=change;
+ }
+
+ if(losses===0)return 100;
+
+ let rs=(gains/period)/(losses/period);
+ return 100-(100/(1+rs));
+}
+
+loadData();
+setInterval(loadData,15000);
+</script>
+
+</body>
+</html>
